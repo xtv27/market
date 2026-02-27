@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Яндекс Маркет</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        body {
+            background: #f5f5f7;
+        }
+        
+        .header {
+            background: #fd3f3f;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .admin-link {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .product-card {
+            background: white;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s;
+            text-align: center;
+        }
+        
+        .product-card:active {
+            transform: scale(0.95);
+        }
+        
+        .product-image {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            background: #f0f0f0;
+        }
+        
+        .product-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .product-price {
+            color: #fd3f3f;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .order-code {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fd3f3f;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f5f5f7;
+            border-radius: 20px;
+            letter-spacing: 2px;
+        }
+        
+        .close-btn {
+            background: #fd3f3f;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Яндекс Маркет</h1>
+        <a href="admin.html" class="admin-link">Админка</a>
+    </div>
+
+    <div class="products-grid" id="products"></div>
+
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <h2>✅ Заказ оформлен!</h2>
+            <p>Ваш код заказа:</p>
+            <div class="order-code" id="orderCode"></div>
+            <p style="margin: 20px 0; color: #666;">Сохраните код или сделайте скриншот</p>
+            <p style="margin: 20px 0; font-size: 14px;">💵 Оплата наличными при получении</p>
+            <button class="close-btn" onclick="closeModal()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // ⚠️ ВСТАВЬТЕ СВОИ ДАННЫЕ!
+        const TELEGRAM_TOKEN = 'ВАШ_ТОКЕН_БОТА';  // от @BotFather
+        const TELEGRAM_CHAT_ID = 'ВАШ_CHAT_ID';  // от @userinfobot
+        
+        // Список товаров (названия файлов из папки thor)
+        const products = [
+            'телефон',
+            'наушники',
+            'ноутбук',
+            'планшет',
+            'часы',
+            'колонка',
+            'зарядка',
+            'чехол',
+            'мышка',
+            'клавиатура',
+            'монитор',
+            'фотоаппарат',
+            'принтер',
+            'роутер',
+            'флешка',
+            'диск',
+            'гироскутер',
+            'самокат',
+            'велосипед',
+            'телевизор'
+        ];
+        
+        const prices = {
+            'телефон': 15990,
+            'наушники': 2990,
+            'ноутбук': 45990,
+            'планшет': 19990,
+            'часы': 3990,
+            'колонка': 1990,
+            'зарядка': 890,
+            'чехол': 490,
+            'мышка': 790,
+            'клавиатура': 1290,
+            'монитор': 12990,
+            'фотоаппарат': 18990,
+            'принтер': 7990,
+            'роутер': 2490,
+            'флешка': 590,
+            'диск': 390,
+            'гироскутер': 14990,
+            'самокат': 8990,
+            'велосипед': 18990,
+            'телевизор': 29990
+        };
+        
+        // Показать товары
+        function displayProducts() {
+            const grid = document.getElementById('products');
+            grid.innerHTML = '';
+            
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => buyProduct(product);
+                
+                card.innerHTML = `
+                    <img src="thor/${product}.png" class="product-image" alt="${product}" 
+                         onerror="this.src='https://via.placeholder.com/150/fd3f3f/ffffff?text=${product}'">
+                    <div class="product-title">${product}</div>
+                    <div class="product-price">${prices[product].toLocaleString()} ₽</div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+        
+        // Покупка товара
+        async function buyProduct(product) {
+            const code = generateOrderCode();
+            const price = prices[product];
+            
+            // Показать код пользователю
+            document.getElementById('orderCode').textContent = code;
+            document.getElementById('orderModal').classList.add('active');
+            
+            // Отправить в Telegram
+            const message = `🛒 НОВЫЙ ЗАКАЗ!
+            
+📦 Товар: ${product}
+💰 Цена: ${price} ₽
+🎫 Код: ${code}
+⏰ Время: ${new Date().toLocaleString()}`;
+            
+            try {
+                await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        chat_id: TELEGRAM_CHAT_ID,
+                        text: message,
+                        parse_mode: 'HTML'
+                    })
+                });
+            } catch (error) {
+                console.log('Ошибка отправки в Telegram:', error);
+                alert('Заказ оформлен, но не удалось отправить уведомление');
+            }
+            
+            // Сохранить в localStorage для админки
+            const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+            orders.push({
+                code: code,
+                product: product,
+                price: price,
+                time: new Date().toISOString()
+            });
+            localStorage.setItem('orders', JSON.stringify(orders));
+        }
+        
+        function generateOrderCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ123456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return code;
+        }
+        
+        function closeModal() {
+            document.getElementById('orderModal').classList.remove('active');
+        }
+        
+        // Запуск
+        displayProducts();
+    </script>
+</body>
+</html>
